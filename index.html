@@ -1,0 +1,223 @@
+<!-- SAME FILE AS YOUR ORIGINAL, ONLY ADDON INSERTED -->
+
+<!-- ADD these variables near top inside script -->
+<script>
+
+let cart = [];
+let tableNumber = null;
+
+</script>
+
+
+<!-- REPLACE openOrderModal FUNCTION -->
+<script>
+
+window.openOrderModal = (key) => {
+
+ pendingKey = key;
+
+ if(!tableNumber){
+
+  document.getElementById('table-modal').classList.add('open');
+
+  return;
+
+ }
+
+ const item = menu[key];
+
+ modalQty = 1;
+
+ document.getElementById('modal-item-name').textContent  = item.name;
+
+ document.getElementById('modal-item-price').textContent = '₹' + item.price + ' per plate';
+
+ updateQtyDisplay();
+
+ document.getElementById('order-modal').classList.add('open');
+
+};
+
+</script>
+
+
+<!-- REPLACE confirmOrder FUNCTION -->
+<script>
+
+window.confirmOrder = () => {
+
+ const item = menu[pendingKey];
+
+ cart.push({
+
+  name:item.name,
+
+  qty:modalQty,
+
+  price:item.price
+
+ });
+
+ closeOrderModal();
+
+ showToast("Item added");
+
+};
+
+</script>
+
+
+<!-- ADD this FUNCTION inside script -->
+<script>
+
+window.placeFullOrder = async () => {
+
+ if(cart.length==0){
+
+  alert("Select items first");
+
+  return;
+
+ }
+
+ const entry = {
+
+  table:tableNumber,
+
+  items:cart,
+
+  time:new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
+
+  done:false
+
+ }
+
+ await push(ordersRef, entry);
+
+ cart=[];
+
+ tableNumber=null;
+
+ showToast("Order placed");
+
+};
+
+</script>
+
+
+<!-- MODIFY renderOrders display -->
+<script>
+
+function renderOrders(){
+
+ const entries = Object.entries(orders);
+
+ let html='';
+
+ entries.forEach(([key,o])=>{
+
+ html+=`
+
+ <div class="order-card">
+
+ <div class="order-top">
+
+ <div>
+
+ <div class="order-name">Table ${o.table}</div>
+
+ <div class="order-time">${o.time}</div>
+
+ </div>
+
+ </div>
+
+ <div class="order-details">
+
+ ${o.items.map(i=>`
+ ${i.name} × ${i.qty}<br>
+ `).join('')}
+
+ </div>
+
+ </div>
+
+ `;
+
+ });
+
+ document.getElementById('orders-list').innerHTML=html;
+
+}
+
+</script>
+
+
+<!-- ADD TABLE NUMBER MODAL BEFORE order modal -->
+<div class="modal-overlay" id="table-modal">
+
+<div class="modal">
+
+<div class="modal-title">
+
+Enter Table Number
+
+</div>
+
+<input id="table-number" placeholder="Table number">
+
+<div class="modal-btns">
+
+<button class="btn" onclick="document.getElementById('table-modal').classList.remove('open')">
+
+Cancel
+
+</button>
+
+<button class="btn btn-accent" onclick="saveTableNumber()">
+
+Continue
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- ADD saveTableNumber FUNCTION -->
+<script>
+
+window.saveTableNumber = () => {
+
+ tableNumber = document.getElementById('table-number').value;
+
+ if(!tableNumber){
+
+  alert("Enter table number");
+
+  return;
+
+ }
+
+ document.getElementById('table-modal').classList.remove('open');
+
+ openOrderModal(pendingKey);
+
+};
+
+</script>
+
+
+<!-- ADD PLACE ORDER BUTTON below menu list -->
+<div style="text-align:center;margin-top:20px">
+
+<button class="btn btn-accent" onclick="placeFullOrder()">
+
+Place Full Order
+
+</button>
+
+</div>
